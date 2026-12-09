@@ -96,10 +96,10 @@ let tT=0;function toast(t){const e=$('toast');e.hidden=false;e.textContent=t;cle
 const parts=l=>{const a=l.split(':');return{c:a[0],s:a[1]||'',o:a[2]||''}};
 const has=k=>Object.prototype.hasOwnProperty.call(st.c,k);
 function totals(){let n=0,q=0;for(const k in st.c){n++;q+=st.c[k]}return{n,q}}
-function renderSum(){const t=totals();$('sum').innerHTML=`入力済み <b>${t.n}</b> SKU ／ 合計 <b>${t.q}</b> 枚`}
+function renderSum(){const t=totals();$('sum').innerHTML=`入力済み <b>${t.n}</b> 種類 ／ 合計 <b>${t.q}</b> 枚`}
 function renderHome(){
   $('list').innerHTML=M.map((p,i)=>{const d=p.s.filter(s=>has(s[1])).length;
-    return `<button class="prod" data-i="${i}"><span><div class="nm">${esc(p.n)}</div><div class="cd">商品番号 ${esc(p.c)}</div></span><span class="prog${d===p.s.length?' done':''}">${d===p.s.length?'✓ ':''}${d} / ${p.s.length}</span></button>`}).join('');
+    return `<button class="prod" data-i="${i}"><span><div class="nm">${esc(p.n)}</div><div class="cd">商品番号 ${esc(p.c)}</div></span><span class="prog${d===p.s.length?' done':''}">${d===p.s.length?'✓ ':''}入力 ${d} / ${p.s.length}種類</span></button>`}).join('');
   renderSum();
 }
 function renderDet(){
@@ -140,12 +140,12 @@ function modal(html){$('sheet').innerHTML=html;$('modal').hidden=false}
 function closeModal(){$('modal').hidden=true}
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal'||e.target.dataset.x==='close')closeModal()});
 $('sendBtn').onclick=()=>{const t=totals();if(!t.n){modal('<h3>まだ何も入力されていません</h3><div class="btns"><button data-x="close">閉じる</button></div>');return}
-  modal(`<h3>送信する前に確認してください</h3><p style="margin:0">入力済み ${t.n} SKU・合計 ${t.q} 枚を送ります。</p><ul><li>まだ発送していない注文の商品を、数に入れていませんか？</li><li>取り置き・状態に問題がある商品・返品の検品待ちを、数に入れていませんか？</li></ul><p style="font-size:13px;color:var(--mute);margin:0">数え直して送り直すときは、もう一度「送信する」を押せば新しい内容が届きます。</p><div class="btns"><button data-x="close">戻る</button><button class="go" id="goSend">送信する</button></div>`);
+  modal(`<h3>送信する前に確認してください</h3><p style="margin:0">入力済み ${t.n} 種類・合計 ${t.q} 枚を送ります。</p><ul><li>まだ発送していない注文の商品を、数に入れていませんか？</li><li>取り置き・状態に問題がある商品・返品の検品待ちを、数に入れていませんか？</li></ul><p style="font-size:13px;color:var(--mute);margin:0">数え直して送り直すときは、もう一度「送信する」を押せば新しい内容が届きます。</p><div class="btns"><button data-x="close">戻る</button><button class="go" id="goSend">送信する</button></div>`);
   $('goSend').onclick=send};
 async function send(){const t=totals();const payload=JSON.stringify({v:1,sid:st.sid,at:new Date().toISOString(),n:t.n,q:t.q,c:st.c});
   const fd=new URLSearchParams();fd.append(ENTRY,payload);
   try{await fetch(FORM,{method:'POST',mode:'no-cors',body:fd});st.sent=new Date().toISOString();save();
-    modal(`<h3>送信しました</h3><p style="margin:0">${t.n} SKU・${t.q} 枚。よっしーに「送信した」と伝えてください。</p><div class="btns"><button class="go" data-x="close">閉じる</button></div>`)}
+    modal(`<h3>送信しました</h3><p style="margin:0">${t.n} 種類・${t.q} 枚。よっしーに「送信した」と伝えてください。</p><div class="btns"><button class="go" data-x="close">閉じる</button></div>`)}
   catch(e){modal('<h3>送信できませんでした</h3><p>電波のよいところで、もう一度「送信する」を押してください。入力した数は残っています。</p><div class="btns"><button data-x="close">閉じる</button></div>')}}
 $('resetBtn').onclick=()=>{modal('<h3>最初からやり直しますか？</h3><p style="margin:0">入力した数がすべて消えます（送信済みのデータは消えません）。</p><div class="btns"><button data-x="close">やめる</button><button class="go" id="goReset">消して最初から</button></div>');
   $('goReset').onclick=()=>{st={sid:Date.now().toString(36),c:{}};save();closeModal();$('last').hidden=true;home()}};
