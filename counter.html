@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>moi 在庫カウンター</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Maru+Gothic:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f0ea;--card:#fff;--soft:#f6f4ee;--ink:#2f2b22;--sub:#6e6656;--mute:#8a8170;--line:#e6e1d4;--gold:#8b7c55;--ok:#5f7a52;--okBg:#edf1e6;--okLine:#bfcdb3;--rose:#b05a52;--roseBg:#f8ebe8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Hiragino Sans",Meiryo,sans-serif;-webkit-tap-highlight-color:transparent;padding-bottom:96px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+.wrap{max-width:600px;margin:0 auto;padding:0 16px}
+.top{background:var(--card);border-bottom:1px solid var(--line);text-align:center;padding:20px 16px 16px}
+.logo{font-family:"Zen Maru Gothic",sans-serif;font-size:28px;line-height:1;letter-spacing:.08em}
+.en{font-size:11px;letter-spacing:.32em;color:var(--gold);margin-top:8px}
+.sum{font-size:13px;color:var(--mute);margin-top:10px}.sum b{font-size:22px;font-weight:500;color:var(--ink)}
+.bar2{display:flex;gap:8px;justify-content:center;margin:14px 0 4px;flex-wrap:wrap}
+.pill{border:1px solid var(--gold);color:var(--gold);background:var(--card);border-radius:24px;padding:9px 18px;font-weight:700;font-size:14px;min-height:42px}
+.pill.on{background:var(--gold);color:#fff}
+.camBox{position:relative;margin:10px 0;border-radius:6px;overflow:hidden;background:#000;aspect-ratio:4/3;max-height:240px}
+.camBox video{width:100%;height:100%;object-fit:cover;display:block}
+.aim{position:absolute;left:18%;right:18%;top:26%;bottom:26%;border:2px solid rgba(255,255,255,.85);border-radius:8px}
+.last{background:var(--card);border:2px solid var(--gold);border-radius:6px;padding:12px 14px;margin:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.last .t{font-size:12px;color:var(--gold)}
+.toast{margin:10px 0;padding:10px 12px;border-radius:6px;font-weight:700;text-align:center;background:var(--roseBg);color:var(--rose)}
+.list{display:grid;gap:10px;margin-top:14px}
+.prod{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px 18px;min-height:64px}
+.prod .nm{font-size:17px;font-weight:700}.prod .cd{font-size:12px;color:var(--mute)}
+.prog{font-size:13px;color:var(--mute);white-space:nowrap}.prog.done{color:var(--ok);font-weight:700}
+.back{font-size:14px;color:var(--sub);padding:14px 0 6px;min-height:44px}
+h2{font-size:21px;margin:4px 0 2px}
+.hint{font-size:13px;color:var(--mute);margin:0 0 12px}
+.grp{background:var(--card);border:1px solid var(--line);border-radius:6px;margin-bottom:12px;overflow:hidden}
+.grp h3{font-size:15px;margin:0;padding:10px 14px;background:var(--soft);border-bottom:1px solid var(--line)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 14px;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.lab{font-size:16px;font-weight:700}.lab .op{display:inline-block;font-size:13px;font-weight:500;color:var(--rose);background:var(--roseBg);border-radius:4px;padding:1px 8px;margin-left:6px}
+.row.set .lab{color:var(--ok)}
+.ctl{display:flex;align-items:center;gap:6px}
+.ctl button{width:44px;height:44px;border-radius:6px;border:1px solid var(--line);background:var(--soft);font-size:22px;line-height:1}
+.ctl input{width:64px;height:44px;border:1px solid var(--line);border-radius:6px;text-align:center;font:500 20px/1 inherit;font-family:inherit;background:#fff;color:var(--ink)}
+.ctl input:placeholder-shown{background:var(--soft)}
+.row.set .ctl input{border-color:var(--okLine);background:var(--okBg);color:var(--ok)}
+.zero{display:block;margin:4px auto 18px;font-size:13px;color:var(--sub);text-decoration:underline;padding:8px}
+.foot{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.foot .in{max-width:600px;margin:0 auto;display:flex;gap:10px}
+.foot button{flex:1;min-height:50px;border-radius:6px;font-weight:700;border:1px solid var(--line);background:var(--card)}
+.foot .send{background:var(--gold);border-color:var(--gold);color:#fff}
+.modal{position:fixed;inset:0;background:rgba(40,35,25,.45);display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.sheet{background:var(--card);width:100%;max-width:600px;border-radius:12px 12px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:85vh;overflow:auto}
+.sheet h3{margin:0 0 8px;font-size:18px}
+.sheet ul{padding-left:1.2em;margin:8px 0;font-size:14px;color:var(--sub)}
+.sheet .btns{display:flex;gap:10px;margin-top:14px}
+.sheet .btns button{flex:1;min-height:48px;border-radius:6px;font-weight:700;border:1px solid var(--line)}
+.sheet .btns .go{background:var(--gold);border-color:var(--gold);color:#fff}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo">moi</div>
+  <div class="en">STOCK COUNTER</div>
+  <div class="sum" id="sum"></div>
+</header>
+<div class="wrap">
+  <div class="bar2"><button class="pill" id="camBtn">カメラで読む</button></div>
+  <div class="camBox" id="camBox" hidden><video id="video" playsinline muted></video><div class="aim"></div></div>
+  <div class="toast" id="toast" hidden></div>
+  <div class="last" id="last" hidden></div>
+  <section id="home"><div class="list" id="list"></div></section>
+  <section id="det" hidden>
+    <button class="back" id="back">← 商品一覧</button>
+    <h2 id="pName"></h2>
+    <p class="hint">棚にある枚数を入れてください。0枚のものは0を入れます（空欄は「数えていない」扱い）。</p>
+    <div id="skus"></div>
+    <button class="zero" id="zeroBtn">この商品の空欄を全部0にする</button>
+  </section>
+</div>
+<div class="foot"><div class="in"><button id="resetBtn">最初からやり直す</button><button class="send" id="sendBtn">送信する</button></div></div>
+<div class="modal" id="modal" hidden><div class="sheet" id="sheet"></div></div>
+
+<script>
+{
+const FORM='https://docs.google.com/forms/d/e/1FAIpQLSf8MJICCq4hiFe7ktA8k9MKBNSVAgdLIfxbNX7wSRQP09wrBQ/formResponse';
+const ENTRY='entry.732942814';
+const KEY='moi-counter-v1';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let M=[],bySku={},st={sid:'',c:{}},cur=null;
+const load=()=>{try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.c)st=s}catch(e){} if(!st.sid)st.sid=Date.now().toString(36)};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+function beep(f){try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;beep.x=beep.x||new A();const c=beep.x,o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.value=.12;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.12)}catch(e){}}
+let tT=0;function toast(t){const e=$('toast');e.hidden=false;e.textContent=t;clearTimeout(tT);tT=setTimeout(()=>e.hidden=true,3000)}
+const parts=l=>{const a=l.split(':');return{c:a[0],s:a[1]||'',o:a[2]||''}};
+const has=k=>Object.prototype.hasOwnProperty.call(st.c,k);
+function totals(){let n=0,q=0;for(const k in st.c){n++;q+=st.c[k]}return{n,q}}
+function renderSum(){const t=totals();$('sum').innerHTML=`入力済み <b>${t.n}</b> SKU ／ 合計 <b>${t.q}</b> 枚`}
+function renderHome(){
+  $('list').innerHTML=M.map((p,i)=>{const d=p.s.filter(s=>has(s[1])).length;
+    return `<button class="prod" data-i="${i}"><span><div class="nm">${esc(p.n)}</div><div class="cd">商品番号 ${esc(p.c)}</div></span><span class="prog${d===p.s.length?' done':''}">${d===p.s.length?'✓ ':''}${d} / ${p.s.length}</span></button>`}).join('');
+  renderSum();
+}
+function renderDet(){
+  const p=cur;$('pName').textContent=p.n;
+  const groups=[];p.s.forEach(s=>{const c=parts(s[2]).c;let g=groups.find(x=>x.c===c);if(!g)groups.push(g={c,items:[]});g.items.push(s)});
+  $('skus').innerHTML=groups.map(g=>`<div class="grp"><h3>${esc(g.c)}</h3>${g.items.map(s=>{const pp=parts(s[2]),v=has(s[1])?st.c[s[1]]:'';
+    return `<div class="row${v!==''?' set':''}" data-k="${esc(s[1])}"><div class="lab">${esc(pp.s)}${pp.o?`<span class="op">${esc(pp.o)}</span>`:''}</div><div class="ctl"><button data-d="-1" aria-label="1つ減らす">−</button><input type="number" inputmode="numeric" min="0" placeholder="−" value="${v}"><button data-d="1" aria-label="1つ増やす">＋</button></div></div>`}).join('')}</div>`).join('');
+  renderSum();
+}
+function setCount(k,v){if(v===''||v===null||isNaN(v)){delete st.c[k]}else{st.c[k]=Math.max(0,Math.floor(v))}save()}
+function open(i){cur=M[i];$('home').hidden=true;$('det').hidden=false;renderDet();scrollTo(0,0)}
+function home(){cur=null;$('det').hidden=true;$('home').hidden=false;renderHome()}
+$('list').addEventListener('click',e=>{const b=e.target.closest('.prod');if(b)open(+b.dataset.i)});
+$('back').onclick=home;
+function syncRow(r){const k=r.dataset.k,i=r.querySelector('input');i.value=has(k)?st.c[k]:'';r.classList.toggle('set',has(k));renderSum()}
+$('skus').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const r=b.closest('.row'),k=r.dataset.k;const v=(has(k)?st.c[k]:0)+(+b.dataset.d);setCount(k,v<0?0:v);syncRow(r)});
+$('skus').addEventListener('change',e=>{const i=e.target.closest('input');if(!i)return;const r=i.closest('.row');setCount(r.dataset.k,i.value===''?'':+i.value);syncRow(r)});
+$('zeroBtn').onclick=()=>{cur.s.forEach(s=>{if(!has(s[1]))st.c[s[1]]=0});save();renderDet()};
+// 読み取り（シールのSKUコード）：＋1して、今読んだ商品の枚数を出す
+function showLast(k){const h=bySku[k];if(!h){$('last').hidden=true;return}const pp=parts(h.s[2]);
+  $('last').hidden=false;$('last').innerHTML=`<div><div class="t">今読んだ商品</div><div style="font-weight:700">${esc(h.p.n)}</div><div style="font-size:14px">${esc([pp.c,pp.s,pp.o].filter(Boolean).join('　'))}</div></div><div class="ctl" data-k="${esc(k)}"><button data-d="-1">−</button><input type="number" inputmode="numeric" min="0" value="${st.c[k]??0}"><button data-d="1">＋</button></div>`}
+$('last').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const k=b.closest('.ctl').dataset.k;setCount(k,Math.max(0,(st.c[k]||0)+(+b.dataset.d)));showLast(k);cur?renderDet():renderHome()});
+$('last').addEventListener('change',e=>{const i=e.target.closest('input');if(!i)return;const k=i.closest('.ctl').dataset.k;setCount(k,i.value===''?0:+i.value);showLast(k);cur?renderDet():renderHome()});
+function onCode(raw){const k=String(raw||'').replace(/[！-～]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[‐-―−ーｰ]/g,'-').trim();if(!k)return;
+  if(!bySku[k]){beep(220);toast('登録されていないコードです（'+k+'）');return}
+  setCount(k,(st.c[k]||0)+1);beep(880);showLast(k);cur?renderDet():renderHome()}
+let kb='',kbT=0;addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='Enter'){if(kb.length>=3)onCode(kb);kb='';return}if(e.key.length===1){kb+=e.key;clearTimeout(kbT);kbT=setTimeout(()=>kb='',300)}});
+let cam=null;
+async function getDet(){const fm=['qr_code','code_128','code_39'];if('BarcodeDetector' in window){try{const s=await BarcodeDetector.getSupportedFormats();if(s.includes('qr_code'))return new BarcodeDetector({formats:fm})}catch(e){}}const m=await import('https://cdn.jsdelivr.net/npm/barcode-detector@2/dist/es/pure.min.js');return new m.BarcodeDetector({formats:fm})}
+async function startCam(){if(cam)return;$('camBtn').textContent='準備中…';try{const det=await getDet();const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});const v=$('video');v.srcObject=stream;await v.play();cam={stream,det,cand:'',n:0,last:'',miss:99};$('camBox').hidden=false;$('camBtn').classList.add('on');$('camBtn').textContent='カメラを止める';loop()}catch(e){cam=null;$('camBtn').textContent='カメラで読む';toast('カメラを使えませんでした。設定でカメラを許可してください')}}
+function stopCam(){if(!cam)return;const c=cam;cam=null;c.stream.getTracks().forEach(t=>t.stop());$('video').srcObject=null;$('camBox').hidden=true;$('camBtn').classList.remove('on');$('camBtn').textContent='カメラで読む'}
+// 同じシールを続けて数えないよう、いったん枠から外れる（何も映らない状態が続く）まで同じコードは数えない
+async function loop(){const c=cam;if(!c)return;try{const r=await c.det.detect($('video'));if(cam!==c)return;const v=r&&r[0]&&r[0].rawValue;
+  if(v){c.miss=0;if(v===c.cand)c.n++;else{c.cand=v;c.n=1}if(c.n===2&&v!==c.last){c.last=v;onCode(v)}}
+  else{c.miss++;c.n=0;c.cand='';if(c.miss>=5)c.last=''}}catch(e){}if(cam===c)setTimeout(loop,120)}
+$('camBtn').onclick=()=>cam?stopCam():startCam();
+function modal(html){$('sheet').innerHTML=html;$('modal').hidden=false}
+function closeModal(){$('modal').hidden=true}
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal'||e.target.dataset.x==='close')closeModal()});
+$('sendBtn').onclick=()=>{const t=totals();if(!t.n){modal('<h3>まだ何も入力されていません</h3><div class="btns"><button data-x="close">閉じる</button></div>');return}
+  modal(`<h3>送信する前に確認してください</h3><p style="margin:0">入力済み ${t.n} SKU・合計 ${t.q} 枚を送ります。</p><ul><li>まだ発送していない注文の商品を、数に入れていませんか？</li><li>取り置き・状態に問題がある商品・返品の検品待ちを、数に入れていませんか？</li></ul><p style="font-size:13px;color:var(--mute);margin:0">数え直して送り直すときは、もう一度「送信する」を押せば新しい内容が届きます。</p><div class="btns"><button data-x="close">戻る</button><button class="go" id="goSend">送信する</button></div>`);
+  $('goSend').onclick=send};
+async function send(){const t=totals();const payload=JSON.stringify({v:1,sid:st.sid,at:new Date().toISOString(),n:t.n,q:t.q,c:st.c});
+  const fd=new URLSearchParams();fd.append(ENTRY,payload);
+  try{await fetch(FORM,{method:'POST',mode:'no-cors',body:fd});st.sent=new Date().toISOString();save();
+    modal(`<h3>送信しました</h3><p style="margin:0">${t.n} SKU・${t.q} 枚。よっしーに「送信した」と伝えてください。</p><div class="btns"><button class="go" data-x="close">閉じる</button></div>`)}
+  catch(e){modal('<h3>送信できませんでした</h3><p>電波のよいところで、もう一度「送信する」を押してください。入力した数は残っています。</p><div class="btns"><button data-x="close">閉じる</button></div>')}}
+$('resetBtn').onclick=()=>{modal('<h3>最初からやり直しますか？</h3><p style="margin:0">入力した数がすべて消えます（送信済みのデータは消えません）。</p><div class="btns"><button data-x="close">やめる</button><button class="go" id="goReset">消して最初から</button></div>');
+  $('goReset').onclick=()=>{st={sid:Date.now().toString(36),c:{}};save();closeModal();$('last').hidden=true;home()}};
+fetch('master.json?v=1').then(r=>r.json()).then(d=>{M=d;M.forEach(p=>p.s.forEach(s=>bySku[s[1]]={p,s}));load();renderHome()}).catch(()=>{$('list').textContent='商品一覧を読み込めませんでした。電波のよいところで開き直してください。'});
+}
+</script>
+</body>
+</html>
