@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>moi 在庫カウンター CSV</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Maru+Gothic:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f0ea;--card:#fff;--soft:#f6f4ee;--ink:#2f2b22;--sub:#6e6656;--mute:#8a8170;--line:#e6e1d4;--gold:#8b7c55;--ok:#5f7a52;--okBg:#edf1e6;--rose:#b05a52;--roseBg:#f8ebe8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Zen Kaku Gothic New","Hiragino Kaku Gothic ProN",Meiryo,sans-serif}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:900px;margin:0 auto;padding:0 20px 60px}
+.top{background:var(--card);border-bottom:1px solid var(--line);text-align:center;padding:20px}
+.logo{font-family:"Zen Maru Gothic",sans-serif;font-size:28px;line-height:1;letter-spacing:.08em}
+.en{font-size:11px;letter-spacing:.32em;color:var(--gold);margin-top:8px}
+h2{font-size:18px;margin:26px 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px 18px}
+.warn{background:var(--roseBg);border:1px solid #ecc9c3;color:var(--rose);border-radius:6px;padding:12px 16px;margin-top:16px;font-size:14px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}
+th{background:var(--soft);font-weight:700;color:var(--sub)}
+th.n,td.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.pick{cursor:pointer}tr.pick:hover{background:var(--soft)}tr.sel{background:var(--okBg)}
+.old{color:var(--mute);font-size:12px}
+.btn{background:var(--gold);color:#fff;border:0;border-radius:6px;padding:12px 22px;font-weight:700;min-height:46px}
+.btn2{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 16px;min-height:42px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}
+.muted{color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<header class="top"><div class="logo">moi</div><div class="en">STOCK COUNTER · CSV</div></header>
+<div class="wrap">
+  <div class="warn">Welcartに登録する前に確認：①まだ発送していない注文がないか（あれば、その分は棚にあってもWelcartでは在庫から引かれています）②取り置き・状態に問題がある商品・返品の検品待ちを数に入れていないか。入っていると、売れる在庫が多くなりすぎます。</div>
+  <h2>届いた送信</h2>
+  <div class="row"><button class="btn2" id="reload">読み込み直す</button><span class="muted" id="info"></span></div>
+  <div id="subs"></div>
+  <div id="detail" hidden>
+    <h2 id="dTitle"></h2>
+    <div class="row"><button class="btn" id="dl">在庫項目CSVをダウンロード</button><span class="muted">入力されたSKUだけが入ります。入力していないSKUのWelcartの在庫は変わりません。</span></div>
+    <table><thead><tr><th>商品</th><th>色・サイズ</th><th>SKUコード</th><th class="n">枚数</th><th>在庫状態</th></tr></thead><tbody id="rows"></tbody></table>
+  </div>
+</div>
+<script>
+{
+const CSV='https://docs.google.com/spreadsheets/d/e/2PACX-1vRqz6wfZIj9qactWSWrryG0NzFUpjJ5YhfJ-kmCUeHpnQ72XD-UwUrPSLF7L_XJ1EJmnj1FKuwO46In/pub?gid=421679184&single=true&output=csv';
+const STOPPED=['101','103','104','201'];
+const STLABEL={'0':'在庫あり','1':'残りわずか','2':'売り切れ'};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let M=[],bySku={},subs=[],sel=null;
+function parseCSV(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];
+  if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}
+  else if(ch==='"')q=true;else if(ch===','){row.push(f);f=''}else if(ch==='\n'){row.push(f);out.push(row);row=[];f=''}else if(ch!=='\r')f+=ch}
+  if(f!==''||row.length){row.push(f);out.push(row)}return out}
+const status=(code,n)=>STOPPED.includes(code)?'2':(n<=0?'2':n===1?'1':'0');
+async function load(){
+  $('info').textContent='読み込み中…';
+  try{const t=await (await fetch(CSV+'&_='+Date.now(),{cache:'no-store'})).text();
+    subs=parseCSV(t).slice(1).map(r=>{try{const d=JSON.parse(r[1]);d.ts=r[0];return d}catch(e){return null}}).filter(Boolean).filter(d=>d.v===1&&d.c);
+    subs.sort((a,b)=>b.at.localeCompare(a.at));
+    const latest={};subs.forEach(s=>{if(!latest[s.sid])latest[s.sid]=s.at});
+    $('info').textContent=subs.length?`${subs.length} 件`:'';
+    $('subs').innerHTML=subs.length?`<table><thead><tr><th>送信日時</th><th class="n">SKU数</th><th class="n">合計枚数</th><th></th></tr></thead><tbody>${subs.map((s,i)=>`<tr class="pick${sel===i?' sel':''}" data-i="${i}"><td>${esc(new Date(s.at).toLocaleString('ja-JP'))}</td><td class="n">${s.n}</td><td class="n">${s.q}</td><td>${latest[s.sid]===s.at?'':'<span class="old">同じ棚卸しの古い送信</span>'}</td></tr>`).join('')}</tbody></table>`:'<div class="card">まだ送信がありません。送信したばかりなら、数分待って「読み込み直す」を押してください。</div>';
+  }catch(e){$('info').textContent='読み込めませんでした'}
+}
+function show(i){sel=i;const s=subs[i];
+  const rows=[];M.forEach(p=>p.s.forEach(x=>{if(Object.prototype.hasOwnProperty.call(s.c,x[1]))rows.push({p,x,n:s.c[x[1]]})}));
+  $('dTitle').textContent=new Date(s.at).toLocaleString('ja-JP')+' の送信（'+rows.length+' SKU）';
+  $('rows').innerHTML=rows.map(r=>{const stt=status(r.p.c,r.n);return `<tr><td>${esc(r.p.n)}</td><td>${esc(r.x[2].replace(/:/g,'　'))}</td><td>${esc(r.x[1])}</td><td class="n">${r.n}</td><td>${STLABEL[stt]}${STOPPED.includes(r.p.c)?'<span class="old">（販売停止中）</span>':''}</td></tr>`}).join('');
+  $('detail').hidden=false;load.rows=rows;
+  [...document.querySelectorAll('tr.pick')].forEach(tr=>tr.classList.toggle('sel',+tr.dataset.i===i));
+  $('detail').scrollIntoView({behavior:'smooth'})}
+$('subs').addEventListener('click',e=>{const tr=e.target.closest('tr.pick');if(tr)show(+tr.dataset.i)});
+$('reload').onclick=load;
+$('dl').onclick=()=>{const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const lines=[['Post ID','商品コード','商品名','Meta ID','SKUコード','SKU表示名','在庫数','在庫状態'].map(q).join(',')];
+  load.rows.forEach(r=>lines.push([r.p.p,r.p.c,r.p.n,r.x[0],r.x[1],r.x[2],r.n,status(r.p.c,r.n)].map(q).join(',')));
+  const blob=new Blob(['\ufeff'+lines.join('\n')+'\n'],{type:'text/csv'});
+  const d=new Date(subs[sel].at),pad=n=>String(n).padStart(2,'0');
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`在庫項目_棚卸し_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.csv`;document.body.appendChild(a);a.click();a.remove()};
+fetch('master.json?v=1').then(r=>r.json()).then(d=>{M=d;load()});
+}
+</script>
+</body>
+</html>
