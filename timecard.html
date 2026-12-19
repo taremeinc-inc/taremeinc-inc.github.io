@@ -108,6 +108,7 @@ dialog .no{min-height:48px;width:100%;margin-top:8px;color:var(--sub)}
   <section id="hist" hidden>
     <p class="help">このスマホから送った記録です（新しい順、最大200件）。申請が承認されたかは、よっしーか代表に聞いてください。</p>
     <ul class="rows" id="all"></ul>
+    <button class="link" id="clr">このスマホの履歴を消す</button>
   </section>
 </main>
 <dialog id="dlg"><p id="dlgT"></p><button class="go" id="dlgY"></button><button class="no" id="dlgN">やめる</button></dialog>
@@ -221,7 +222,7 @@ function render(){
   const t0=mid(Date.now());
   const P=['IN','OUT','BS','BE'];
   rowsInto($('today'),st.log.filter(x=>P.includes(x.type)&&(x.day===t0||x.day===st.work)).reverse());
-  rowsInto($('all'),st.log,true);
+  rowsInto($('all'),st.log,true);$('clr').hidden=!st.log.length;
 }
 
 function tab(t){
@@ -284,6 +285,10 @@ $('fixState').onclick=async()=>{
   if(st.work!=null){
     if(await ask('画面を「勤務前」に戻しますか？\n記録は送りません','勤務前に戻す')){st.work=null;st.brk=false;save();render()}
   }else if(await ask('画面を「勤務中」にしますか？\n記録は送りません','勤務中にする')){st.work=mid(Date.now());st.since=Date.now();st.brk=false;save();render()}
+};
+$('clr').onclick=async()=>{
+  if(st.q.length)return ask('未送信の記録があるため、まだ消せません。\n電波のある所で開き直してください','わかりました');
+  if(await ask('このスマホの履歴を消しますか？\n会社に届いた記録は消えません','履歴を消す')){st.log=[];save();render();msg('履歴を消しました')}
 };
 
 setKind('FIX');render();flush();
