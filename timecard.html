@@ -68,7 +68,7 @@ dialog .no{min-height:48px;width:100%;margin-top:8px;color:var(--sub)}
   </div>
 </header>
 <main class="wrap">
-  <div class="note bad" id="nokey" hidden>このページは、よっしーから届いた専用のリンクで開いてください。このままでは記録できません。</div>
+  <div class="note bad" id="nokey" hidden>このページは、yossy から届いた専用のリンクで開いてください。このままでは記録できません。</div>
   <div class="note bad" id="pending" role="status" hidden></div>
   <div class="note good" id="msg" role="status" hidden></div>
 
@@ -106,7 +106,7 @@ dialog .no{min-height:48px;width:100%;margin-top:8px;color:var(--sub)}
   </section>
 
   <section id="hist" hidden>
-    <p class="help">このスマホから送った記録です（新しい順、最大200件）。申請が承認されたかは、よっしーか代表に聞いてください。</p>
+    <p class="help">このスマホから送った記録です（新しい順、最大200件）。申請が承認されたかは、yossy か代表に聞いてください。</p>
     <ul class="rows" id="all"></ul>
     <button class="link" id="clr">このスマホの履歴を消す</button>
   </section>
@@ -235,7 +235,7 @@ let kind='FIX';
 const HELP={FIX:'押し忘れや間違いを直します。その日の出勤から退勤まで、全部の時刻を入れてください。',SHIFT:'働ける日と時間、または休みたい日を送ります。',LEAVE:'有給を使いたい日を送ります。'};
 function setKind(k){
   kind=k;document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
-  $('help').textContent=HELP[k]+'よっしーか代表が承認すると反映されます。';
+  $('help').textContent=HELP[k]+'yossy か代表が承認すると反映されます。';
   $('sL').textContent=k==='FIX'?'出勤':'開始';$('eL').textContent=k==='FIX'?'退勤':'終了';
   $('mL').textContent=k==='FIX'?'理由':'メモ（なくてもよい）';
   $('offW').hidden=k!=='SHIFT';$('brW').hidden=k!=='FIX';$('lvW').hidden=k!=='LEAVE';
