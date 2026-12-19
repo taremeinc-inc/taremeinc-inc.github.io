@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-title" content="タイムカード">
+<title>moi タイムカード</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Maru+Gothic:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f0ea;--card:#fff;--soft:#f6f4ee;--ink:#2f2b22;--sub:#6e6656;--line:#e0dacb;--gold:#75673f;--ok:#4f6a43;--okBg:#edf1e6;--rose:#a04c44;--roseBg:#f8ebe8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Hiragino Sans",Meiryo,sans-serif;-webkit-tap-highlight-color:transparent;padding-bottom:40px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.top{background:var(--card);border-bottom:1px solid var(--line);text-align:center;padding:18px 16px 0}
+.logo{font-family:"Zen Maru Gothic",sans-serif;font-size:26px;line-height:1;letter-spacing:.08em}
+.tabs{display:flex;max-width:520px;margin:14px auto 0}
+.tabs button{flex:1;min-height:48px;color:var(--sub);border-bottom:3px solid transparent}
+.tabs button[aria-selected=true]{color:var(--ink);font-weight:700;border-color:var(--gold)}
+.wrap{max-width:520px;margin:0 auto;padding:20px 16px}
+.date{text-align:center;color:var(--sub)}
+.clock{text-align:center;font-size:60px;line-height:1.15;font-weight:500;font-variant-numeric:tabular-nums}
+.state{text-align:center;font-weight:700;margin:6px 0 20px}
+.state span{display:inline-block;padding:4px 16px;border-radius:20px;background:var(--card);border:1px solid var(--line)}
+.state .work{background:var(--okBg);color:var(--ok);border-color:#bfcdb3}
+.btns{display:grid;gap:12px}
+.big{min-height:84px;border-radius:10px;background:var(--gold);color:#fff;font-size:24px;font-weight:700;width:100%}
+.big.sec{background:var(--card);color:var(--ink);border:2px solid var(--gold);min-height:68px;font-size:20px}
+.note{padding:12px 14px;border-radius:8px;margin:0 0 16px}
+.note.bad{background:var(--roseBg);color:var(--rose)}
+.note.good{background:var(--okBg);color:var(--ok)}
+.note button{text-decoration:underline;font-weight:700;min-height:44px;display:block}
+h2{font-size:17px;margin:28px 0 8px}
+.rows{background:var(--card);border:1px solid var(--line);border-radius:8px;margin:0;padding:0;list-style:none}
+.rows li{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;border-top:1px solid var(--line)}
+.rows li:first-child{border-top:0}
+.rows .t{font-variant-numeric:tabular-nums;font-weight:700;text-align:right}
+.rows small{display:block;color:var(--sub);font-size:13px;font-weight:400}
+.empty{color:var(--sub)}
+.link{color:var(--sub);text-decoration:underline;min-height:44px;margin-top:16px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
+.seg button{min-height:48px;border-radius:8px;background:var(--card);border:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#fff;font-weight:700}
+.f{display:block;margin-bottom:16px}
+.f>span{display:block;font-weight:700;margin-bottom:4px}
+.f input:not([type=checkbox]),.f select{width:100%;min-height:50px;border:1px solid #b9b09a;border-radius:8px;background:var(--card);padding:0 12px;-webkit-appearance:none;appearance:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chk{display:flex;align-items:center;gap:10px;min-height:48px;margin-bottom:8px}
+.chk input{width:24px;height:24px;accent-color:var(--gold)}
+.help{color:var(--sub);font-size:14px;margin:0 0 16px}
+dialog{border:0;border-radius:14px;padding:24px 20px;width:min(92vw,400px);color:var(--ink);text-align:center}
+dialog::backdrop{background:rgba(40,35,25,.5)}
+dialog p{font-size:20px;font-weight:700;margin:0 0 20px;white-space:pre-line}
+dialog .go{background:var(--gold);color:#fff;font-weight:700;border-radius:8px;min-height:56px;width:100%;font-size:18px}
+dialog .no{min-height:48px;width:100%;margin-top:8px;color:var(--sub)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo">moi</div>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-tab="punch" aria-selected="true">打刻</button>
+    <button role="tab" data-tab="apply" aria-selected="false">申請</button>
+    <button role="tab" data-tab="hist" aria-selected="false">履歴</button>
+  </div>
+</header>
+<main class="wrap">
+  <div class="note bad" id="nokey" hidden>このページは、よっしーから届いた専用のリンクで開いてください。このままでは記録できません。</div>
+  <div class="note bad" id="pending" role="status" hidden></div>
+  <div class="note good" id="msg" role="status" hidden></div>
+
+  <section id="punch">
+    <div class="note bad" id="old" hidden><span id="oldT"></span><button id="oldB">退勤の時刻を申請する</button></div>
+    <div class="date" id="date"></div>
+    <div class="clock" id="clock"></div>
+    <div class="state" id="state"></div>
+    <div class="btns" id="btns"></div>
+    <h2>今日の記録</h2>
+    <ul class="rows" id="today"></ul>
+    <button class="link" id="fixState">表示が実際と違うとき</button>
+  </section>
+
+  <section id="apply" hidden>
+    <div class="seg" id="seg">
+      <button data-k="FIX" aria-pressed="true">打刻の修正</button>
+      <button data-k="SHIFT" aria-pressed="false">シフト</button>
+      <button data-k="LEAVE" aria-pressed="false">有給</button>
+    </div>
+    <form id="form">
+      <p class="help" id="help"></p>
+      <label class="f"><span>日付</span><input type="date" id="fDate" required></label>
+      <label class="chk" id="offW"><input type="checkbox" id="fOff">この日は休みたい</label>
+      <div class="two" id="times">
+        <label class="f"><span id="sL">出勤</span><input type="time" id="fS"></label>
+        <label class="f"><span id="eL">退勤</span><input type="time" id="fE"></label>
+      </div>
+      <label class="f" id="brW"><span>休憩の合計（分）</span><input type="number" inputmode="numeric" min="0" max="600" id="fB"></label>
+      <label class="f" id="lvW"><span>日数</span><select id="fL"><option value="1">1日</option><option value="0.5">半日</option></select></label>
+      <label class="f"><span id="mL">理由</span><input type="text" id="fM" maxlength="100"></label>
+      <div class="note bad" id="err" role="alert" hidden></div>
+      <button class="big">申請する</button>
+    </form>
+  </section>
+
+  <section id="hist" hidden>
+    <p class="help">このスマホから送った記録です（新しい順、最大200件）。申請が承認されたかは、よっしーか代表に聞いてください。</p>
+    <ul class="rows" id="all"></ul>
+  </section>
+</main>
+<dialog id="dlg"><p id="dlgT"></p><button class="go" id="dlgY"></button><button class="no" id="dlgN">やめる</button></dialog>
+
+<script>
+{
+const FORM='https://docs.google.com/forms/d/e/1FAIpQLSc5Flnu0_DOK59-7ZWJSbY2dUpi1sAppAZpNWds89SohGjiMA/formResponse';
+const ENTRY='entry.1723761513';
+const STORE='moi-timecard-v1';
+const NAME={IN:'出勤',BS:'休憩開始',BE:'休憩終了',OUT:'退勤',FIX:'打刻の修正',SHIFT:'シフト',LEAVE:'有給'};
+const W='日月火水木金土';
+const $=id=>document.getElementById(id);
+// st: work=勤務日の0時(ms) または null、brk=休憩中、q=未送信、log=履歴
+let st={key:'',work:null,brk:false,since:0,q:[],log:[]};
+let storageOk=true;
+try{Object.assign(st,JSON.parse(localStorage.getItem(STORE))||{})}catch(e){storageOk=false}
+const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(st));storageOk=true}catch(e){storageOk=false}};
+const hk=(location.hash.match(/k=([a-z]+)/)||[])[1];
+if(hk){st.key=hk;save()}
+
+const p2=n=>String(n).padStart(2,'0');
+const mid=ms=>{const d=new Date(ms);d.setHours(0,0,0,0);return d.getTime()};
+const ymd=ms=>{const d=new Date(ms);return ''+d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())};
+const md=ms=>{const d=new Date(ms);return `${d.getMonth()+1}/${d.getDate()}（${W[d.getDay()]}）`};
+const hm=ms=>{const d=new Date(ms);return `${d.getHours()}:${p2(d.getMinutes())}`};
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const uid=()=>'u'+Date.now().toString(36)+'x'+Math.random().toString(36).slice(2,8);
+
+let mT=0;
+function msg(t){$('msg').textContent=t;$('msg').hidden=false;clearTimeout(mT);mT=setTimeout(()=>$('msg').hidden=true,6000)}
+
+function enqueue(type,day,a,b,c,memo,show){
+  const id=uid(),clean=String(memo||'').replace(/[|\r\n]/g,' ').trim();
+  st.q.push({id,d:['v1',st.key,id,type,ymd(day),a,b,c,clean].join('|')});
+  st.log.unshift({id,type,at:Date.now(),day,show});st.log=st.log.slice(0,200);
+  save();render();flush();
+}
+let busy=false;
+async function flush(){
+  if(busy||!st.q.length)return;
+  busy=true;
+  try{
+    while(st.q.length){
+      const x=st.q[0],ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),15000);
+      try{await fetch(FORM,{method:'POST',mode:'no-cors',signal:ctl.signal,body:new URLSearchParams({[ENTRY]:x.d})})}
+      finally{clearTimeout(t)}
+      st.q=st.q.filter(y=>y.id!==x.id);save();
+    }
+  }catch(e){}
+  busy=false;render();
+}
+
+function ask(text,yes){
+  return new Promise(r=>{
+    const d=$('dlg');$('dlgT').textContent=text;$('dlgY').textContent=yes;
+    const end=v=>{d.onclose=null;if(d.open)d.close();r(v)};
+    $('dlgY').onclick=()=>end(true);$('dlgN').onclick=()=>end(false);d.onclose=()=>end(false);
+    d.showModal();
+  });
+}
+
+async function punch(type){
+  if(!await ask(`${hm(Date.now())}\n${NAME[type]}を記録しますか？`,`${NAME[type]}を記録する`))return;
+  const now=Date.now();
+  if(type==='IN'){st.work=mid(now);st.brk=false;st.since=now}
+  if(st.work==null)return;
+  const day=st.work,dn=new Date(now),dw=new Date(day);
+  const days=Math.round((mid(now)-day)/864e5);
+  const m=days*1440+dn.getHours()*60+dn.getMinutes();
+  const add=t=>enqueue(t,day,m,0,0,'',hm(now));
+  if(type==='OUT'&&st.brk){st.brk=false;add('BE')}
+  if(type==='BS')st.brk=true;
+  if(type==='BE')st.brk=false;
+  if(type==='OUT'){st.work=null;st.brk=false}
+  add(type);
+  msg(`${hm(now)} に${NAME[type]}を記録しました`);
+}
+
+function rowsInto(ul,list,withDay){
+  ul.replaceChildren();
+  if(!list.length){const li=el('li','empty','まだ記録はありません');ul.append(li);return}
+  for(const x of list){
+    const li=el('li'),l=el('div',null,NAME[x.type]);
+    const wait=st.q.some(y=>y.id===x.id);
+    if(withDay)l.append(el('small',null,`対象日 ${md(x.day)}`));
+    if(wait)l.append(el('small',null,'未送信'));
+    li.append(l,el('div','t',x.show));ul.append(li);
+  }
+}
+
+function tick(){const n=Date.now();$('date').textContent=md(n);$('clock').textContent=hm(n)}
+function render(){
+  tick();
+  $('nokey').hidden=!!st.key;
+  const n=st.q.length;
+  $('pending').hidden=!n&&storageOk;
+  $('pending').textContent=!storageOk?'このブラウザでは記録を保存できません。プライベートモードを切って、開き直してください。':`未送信の記録が${n}件あります。電波のある所でこのページを開いておくと、自動で送ります。`;
+  if(n&&busy&&storageOk)$('pending').textContent='送信しています…';
+  const old=st.work!=null&&Date.now()-st.since>16*36e5;
+  $('old').hidden=!old;
+  if(old)$('oldT').textContent=`${md(st.work)}の退勤が記録されていません。`;
+  const s=$('state'),b=$('btns');
+  s.replaceChildren(el('span',st.work==null?'':'work',st.work==null?'勤務前・勤務後':st.brk?'休憩中':`勤務中（${hm(st.since)} から）`));
+  b.replaceChildren();
+  const btn=(t,c)=>{const e=el('button','big '+(c||''),NAME[t]);e.onclick=()=>punch(t);b.append(e)};
+  if(st.key&&storageOk&&!old){
+    if(st.work==null)btn('IN');
+    else if(st.brk){btn('BE');btn('OUT','sec')}
+    else{btn('OUT');btn('BS','sec')}
+  }
+  const t0=mid(Date.now());
+  const P=['IN','OUT','BS','BE'];
+  rowsInto($('today'),st.log.filter(x=>P.includes(x.type)&&(x.day===t0||x.day===st.work)).reverse());
+  rowsInto($('all'),st.log,true);
+}
+
+function tab(t){
+  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
+  ['punch','apply','hist'].forEach(i=>$(i).hidden=i!==t);scrollTo(0,0);
+}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+
+let kind='FIX';
+const HELP={FIX:'押し忘れや間違いを直します。その日の出勤から退勤まで、全部の時刻を入れてください。',SHIFT:'働ける日と時間、または休みたい日を送ります。',LEAVE:'有給を使いたい日を送ります。'};
+function setKind(k){
+  kind=k;document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
+  $('help').textContent=HELP[k]+'よっしーか代表が承認すると反映されます。';
+  $('sL').textContent=k==='FIX'?'出勤':'開始';$('eL').textContent=k==='FIX'?'退勤':'終了';
+  $('mL').textContent=k==='FIX'?'理由':'メモ（なくてもよい）';
+  $('offW').hidden=k!=='SHIFT';$('brW').hidden=k!=='FIX';$('lvW').hidden=k!=='LEAVE';
+  $('times').hidden=k==='LEAVE'||(k==='SHIFT'&&$('fOff').checked);$('err').hidden=true;
+}
+document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>setKind(b.dataset.k));
+$('fOff').onchange=()=>setKind(kind);
+const toM=v=>{const[a,b]=v.split(':');return a*60+ +b};
+$('form').noValidate=true;
+$('form').onsubmit=async e=>{
+  e.preventDefault();
+  const bad=t=>{$('err').textContent=t;$('err').hidden=false};
+  $('err').hidden=true;
+  if(!st.key||!storageOk)return bad('専用のリンクから開いていないため、申請できません。');
+  const dv=$('fDate').value;if(!dv)return bad('日付を入れてください。');
+  const[y,mo,da]=dv.split('-').map(Number),day=new Date(y,mo-1,da).getTime();
+  const s=$('fS').value,en=$('fE').value,off=kind==='SHIFT'&&$('fOff').checked,memo=$('fM').value.trim();
+  let a=0,b=0,c=0,show='';
+  if(kind==='LEAVE'){a=+$('fL').value;show=a===1?'1日':'半日'}
+  else if(off){a=-1;show='休み'}
+  else{
+    if(!s||!en)return bad('時刻を両方入れてください。');
+    a=toM(s);b=toM(en);
+    if(a===b)return bad('開始と終了が同じ時刻になっています。');
+    show=`${s}〜${b<a?'翌':''}${en}`;if(b<a)b+=1440;
+    if(kind==='FIX'){
+      if($('fB').value==='')return bad('休憩の合計を入れてください。休憩がない日は0を入れます。');
+      c=Math.round(+$('fB').value);
+      if(!(c>=0)||c>=b-a)return bad('休憩の時間が、勤務の時間より長くなっています。');
+      if(day>mid(Date.now()))return bad('修正できるのは今日までの日付です。');
+      if(!memo)return bad('理由を入れてください。');
+      show+=` 休憩${c}分`;
+    }
+  }
+  if(!await ask(`${NAME[kind]}\n${md(day)} ${show}`,'申請する'))return;
+  if(kind==='FIX'&&st.work===day&&b<(Date.now()-day)/6e4){st.work=null;st.brk=false}
+  enqueue(kind,day,a,b,c,memo,show);
+  ['fDate','fS','fE','fB','fM'].forEach(i=>$(i).value='');$('fOff').checked=false;setKind(kind);
+  msg('申請しました');scrollTo(0,0);
+};
+$('oldB').onclick=()=>{
+  const d=new Date(st.work),s=new Date(st.since);
+  setKind('FIX');$('fDate').value=`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
+  $('fS').value=`${p2(s.getHours())}:${p2(s.getMinutes())}`;tab('apply');
+};
+$('fixState').onclick=async()=>{
+  if(st.work!=null){
+    if(await ask('画面を「勤務前」に戻しますか？\n記録は送りません','勤務前に戻す')){st.work=null;st.brk=false;save();render()}
+  }else if(await ask('画面を「勤務中」にしますか？\n記録は送りません','勤務中にする')){st.work=mid(Date.now());st.since=Date.now();st.brk=false;save();render()}
+};
+
+setKind('FIX');render();flush();
+setInterval(tick,1000);setInterval(()=>{render();flush()},20000);
+addEventListener('online',flush);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();flush()}});
+}
+</script>
+</body>
+</html>
