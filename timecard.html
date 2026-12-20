@@ -16,7 +16,8 @@ button{cursor:pointer;border:0;background:none;padding:0}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .top{background:var(--card);border-bottom:1px solid var(--line);text-align:center;padding:18px 16px 0}
 .logo{font-family:"Zen Maru Gothic",sans-serif;font-size:26px;line-height:1;letter-spacing:.08em}
-h1{font-size:19px;line-height:1.4;margin:10px 0 0}
+h1{font-size:15px;font-weight:500;line-height:1.4;margin:8px 0 0;color:var(--sub)}
+.who{font-size:20px;font-weight:700;line-height:1.4;margin-top:2px}
 .tabs{display:flex;max-width:520px;margin:14px auto 0}
 .tabs button{flex:1;min-height:48px;color:var(--sub);border-bottom:3px solid transparent}
 .tabs button[aria-selected=true]{color:var(--ink);font-weight:700;border-color:var(--gold)}
@@ -62,7 +63,8 @@ dialog .no{min-height:48px;width:100%;margin-top:8px;color:var(--sub)}
 <body>
 <header class="top">
   <div class="logo">moi</div>
-  <h1 id="who">タイムカード</h1>
+  <h1>タイムカード</h1>
+  <div class="who" id="who" hidden></div>
   <div class="tabs" role="tablist">
     <button role="tab" data-tab="punch" aria-selected="true">打刻</button>
     <button role="tab" data-tab="apply" aria-selected="false">申請</button>
@@ -297,15 +299,14 @@ $('clr').onclick=async()=>{
 };
 
 // 名前は鍵つきのリンクで開いたときだけ読める形にしてある
-const WHO='6irs8uVPn6FdYihDaEctchVx';
+const WHO='6irs+e9VmZF5oU5cBSMcCA==';
 (async()=>{
   try{
     const k=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('moi-name:'+st.key)));
     const t=new TextDecoder().decode(Uint8Array.from(atob(WHO),(c,i)=>c.charCodeAt(0)^k[i]));
     if(!t.startsWith('ok:'))return;
-    const n=t.slice(3)+'のタイムカード';
-    $('who').textContent=n;document.title=n;
-    document.querySelector('meta[name=apple-mobile-web-app-title]').content=n;
+    const n=t.slice(3);
+    $('who').textContent=n;$('who').hidden=false;document.title='タイムカード '+n;
   }catch(e){}
 })();
 
