@@ -99,6 +99,7 @@ dialog .no{min-height:48px;width:100%;margin-top:8px;color:var(--sub)}
         <label class="f"><span id="sL">出勤</span><input type="time" id="fS"></label>
         <label class="f"><span id="eL">退勤</span><input type="time" id="fE"></label>
       </div>
+      <label class="f" id="plW"><span>働いた場所</span><select id="fP"><option value="">選んでください</option><option value="FIX">事務所</option><option value="FIXH">在宅</option></select></label>
       <label class="f" id="brW"><span>休憩の合計（分）</span><input type="number" inputmode="numeric" min="0" max="600" id="fB"></label>
       <label class="f" id="lvW"><span>日数</span><select id="fL"><option value="1">1日</option><option value="0.5">半日</option></select></label>
       <label class="f"><span id="mL">理由</span><input type="text" id="fM" maxlength="100"></label>
@@ -120,11 +121,11 @@ dialog .no{min-height:48px;width:100%;margin-top:8px;color:var(--sub)}
 const FORM='https://docs.google.com/forms/d/e/1FAIpQLSc5Flnu0_DOK59-7ZWJSbY2dUpi1sAppAZpNWds89SohGjiMA/formResponse';
 const ENTRY='entry.1723761513';
 const STORE='moi-timecard-v1';
-const NAME={IN:'出勤',BS:'休憩開始',BE:'休憩終了',OUT:'退勤',FIX:'打刻の修正',SHIFT:'シフト',LEAVE:'有給'};
+const NAME={IN:'出勤',INH:'在宅の開始',BS:'休憩開始',BE:'休憩終了',OUT:'退勤',FIX:'打刻の修正',SHIFT:'シフト',LEAVE:'有給'};
 const W='日月火水木金土';
 const $=id=>document.getElementById(id);
 // st: work=勤務日の0時(ms) または null、brk=休憩中、q=未送信、log=履歴
-let st={key:'',work:null,brk:false,since:0,q:[],log:[]};
+let st={key:'',work:null,brk:false,home:false,since:0,q:[],log:[]};
 let storageOk=true;
 try{Object.assign(st,JSON.parse(localStorage.getItem(STORE))||{})}catch(e){storageOk=false}
 const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(st));storageOk=true}catch(e){storageOk=false}};
@@ -142,10 +143,10 @@ const uid=()=>'u'+Date.now().toString(36)+'x'+Math.random().toString(36).slice(2
 let mT=0;
 function msg(t){$('msg').textContent=t;$('msg').hidden=false;clearTimeout(mT);mT=setTimeout(()=>$('msg').hidden=true,6000)}
 
-function enqueue(type,day,a,b,c,memo,show){
+function enqueue(type,day,a,b,c,memo,show,label){
   const id=uid(),clean=String(memo||'').replace(/[|\r\n]/g,' ').trim();
   st.q.push({id,d:['v1',st.key,id,type,ymd(day),a,b,c,clean].join('|')});
-  st.log.unshift({id,type,at:Date.now(),day,show});st.log=st.log.slice(0,200);
+  st.log.unshift({id,type:label||type,at:Date.now(),day,show});st.log=st.log.slice(0,200);
   save();render();flush();
 }
 let busy=false;
@@ -175,7 +176,8 @@ function ask(text,yes){
 async function punch(type){
   if(!await ask(`${hm(Date.now())}\n${NAME[type]}を記録しますか？`,`${NAME[type]}を記録する`))return;
   const now=Date.now();
-  if(type==='IN'){st.work=mid(now);st.brk=false;st.since=now}
+  const start=type==='IN'||type==='INH';
+  if(start){st.work=mid(now);st.brk=false;st.since=now;st.home=type==='INH'}
   if(st.work==null)return;
   const day=st.work,dn=new Date(now),dw=new Date(day);
   const days=Math.round((mid(now)-day)/864e5);
@@ -185,7 +187,7 @@ async function punch(type){
   if(type==='BS')st.brk=true;
   if(type==='BE')st.brk=false;
   if(type==='OUT'){st.work=null;st.brk=false}
-  add(type);
+  if(type==='INH')enqueue('IN',day,m,1,0,'',hm(now),'INH');else add(type);
   msg(`${hm(now)} に${NAME[type]}を記録しました`);
 }
 
@@ -213,16 +215,16 @@ function render(){
   $('old').hidden=!old;
   if(old)$('oldT').textContent=`${md(st.work)}の退勤が記録されていません。`;
   const s=$('state'),b=$('btns');
-  s.replaceChildren(el('span',st.work==null?'':'work',st.work==null?'勤務前・勤務後':st.brk?'休憩中':`勤務中（${hm(st.since)} から）`));
+  s.replaceChildren(el('span',st.work==null?'':'work',st.work==null?'勤務前・勤務後':st.brk?'休憩中':`${st.home?'在宅で':''}勤務中（${hm(st.since)} から）`));
   b.replaceChildren();
-  const btn=(t,c)=>{const e=el('button','big '+(c||''),NAME[t]);e.onclick=()=>punch(t);b.append(e)};
+  const btn=(t,c,x)=>{const e=el('button','big '+(c||''),x||NAME[t]);e.onclick=()=>punch(t);b.append(e)};
   if(st.key&&storageOk&&!old){
-    if(st.work==null)btn('IN');
+    if(st.work==null){btn('IN','','事務所に出勤');btn('INH','sec','在宅で開始')}
     else if(st.brk){btn('BE');btn('OUT','sec')}
     else{btn('OUT');btn('BS','sec')}
   }
   const t0=mid(Date.now());
-  const P=['IN','OUT','BS','BE'];
+  const P=['IN','INH','OUT','BS','BE'];
   rowsInto($('today'),st.log.filter(x=>P.includes(x.type)&&(x.day===t0||x.day===st.work)).reverse());
   rowsInto($('all'),st.log,true);$('clr').hidden=!st.log.length;
 }
@@ -240,7 +242,7 @@ function setKind(k){
   $('help').textContent=HELP[k]+'yossy が承認すると反映されます。';
   $('sL').textContent=k==='FIX'?'出勤':'開始';$('eL').textContent=k==='FIX'?'退勤':'終了';
   $('mL').textContent=k==='FIX'?'理由':'メモ（なくてもよい）';
-  $('offW').hidden=k!=='SHIFT';$('brW').hidden=k!=='FIX';$('lvW').hidden=k!=='LEAVE';
+  $('offW').hidden=k!=='SHIFT';$('brW').hidden=$('plW').hidden=k!=='FIX';$('lvW').hidden=k!=='LEAVE';
   $('times').hidden=k==='LEAVE'||(k==='SHIFT'&&$('fOff').checked);$('err').hidden=true;
 }
 document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>setKind(b.dataset.k));
@@ -264,29 +266,30 @@ $('form').onsubmit=async e=>{
     if(a===b)return bad('開始と終了が同じ時刻になっています。');
     show=`${s}〜${b<a?'翌':''}${en}`;if(b<a)b+=1440;
     if(kind==='FIX'){
+      if(!$('fP').value)return bad('働いた場所を選んでください。');
       if($('fB').value==='')return bad('休憩の合計を入れてください。休憩がない日は0を入れます。');
       c=Math.round(+$('fB').value);
       if(!(c>=0)||c>=b-a)return bad('休憩の時間が、勤務の時間より長くなっています。');
       if(day>mid(Date.now()))return bad('修正できるのは今日までの日付です。');
       if(!memo)return bad('理由を入れてください。');
-      show+=` 休憩${c}分`;
+      show+=` 休憩${c}分 ${$('fP').value==='FIXH'?'在宅':'事務所'}`;
     }
   }
   if(!await ask(`${NAME[kind]}\n${md(day)} ${show}`,'申請する'))return;
   if(kind==='FIX'&&st.work===day&&b<(Date.now()-day)/6e4){st.work=null;st.brk=false}
-  enqueue(kind,day,a,b,c,memo,show);
-  ['fDate','fS','fE','fB','fM'].forEach(i=>$(i).value='');$('fOff').checked=false;setKind(kind);
+  enqueue(kind==='FIX'?$('fP').value:kind,day,a,b,c,memo,show,kind);
+  ['fDate','fS','fE','fB','fM','fP'].forEach(i=>$(i).value='');$('fOff').checked=false;setKind(kind);
   msg('申請しました');scrollTo(0,0);
 };
 $('oldB').onclick=()=>{
   const d=new Date(st.work),s=new Date(st.since);
   setKind('FIX');$('fDate').value=`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
-  $('fS').value=`${p2(s.getHours())}:${p2(s.getMinutes())}`;tab('apply');
+  $('fS').value=`${p2(s.getHours())}:${p2(s.getMinutes())}`;$('fP').value=st.home?'FIXH':'FIX';tab('apply');
 };
 $('fixState').onclick=async()=>{
   if(st.work!=null){
     if(await ask('画面を「勤務前」に戻しますか？\n記録は送りません','勤務前に戻す')){st.work=null;st.brk=false;save();render()}
-  }else if(await ask('画面を「勤務中」にしますか？\n記録は送りません','勤務中にする')){st.work=mid(Date.now());st.since=Date.now();st.brk=false;save();render()}
+  }else if(await ask('画面を「勤務中」にしますか？\n記録は送りません','勤務中にする')){st.work=mid(Date.now());st.since=Date.now();st.brk=false;st.home=false;save();render()}
 };
 $('clr').onclick=async()=>{
   if(st.q.length)return ask('未送信の記録があるため、まだ消せません。\n電波のある所で開き直してください','わかりました');
